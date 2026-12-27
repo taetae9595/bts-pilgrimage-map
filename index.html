@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5B21B6">
+<meta name="description" content="BTS 멤버들이 다녀간 성지(방지)를 모은 성지순례 지도. 지역·멤버·종류로 찾고, 가고 싶음·방문함을 기록하며, 내 장소도 직접 추가할 수 있어요. 기록은 이 기기에만 저장됩니다.">
+<title>💜 방지순례 맵 — BTS 성지순례 지도</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235B21B6'/%3E%3Cpath d='M32 50s-16-9.6-16-21.2C16 22.6 21 18 26.6 18c2.4 0 4.4 1 5.4 2.6C33 19 35 18 37.4 18 43 18 48 22.6 48 28.8 48 40.4 32 50 32 50z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://tile.openstreetmap.org">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<style>
+  :root{
+    --bg:#F6F4FC;
+    --surface:#ffffff;
+    --ink:#1B1535;
+    --ink-2:#3D3560;
+    --muted:#6E6890;
+    --line:#E8E2F6;
+    --primary:#5B21B6;
+    --primary-2:#7C3AED;
+    --primary-soft:#F1EBFF;
+    --green:#0E8A5F;
+    --green-soft:#E4F7EF;
+    --pink:#E0327A;
+    --pink-soft:#FDEBF3;
+    --radius:18px;
+    --shadow-sm:0 1px 2px rgba(40,20,90,.06);
+    --shadow:0 8px 22px rgba(60,30,120,.09);
+    --font:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "맑은 고딕", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
+  body.no-scroll{overflow:hidden}
+  [hidden]{display:none !important}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  a{color:inherit}
+  :focus-visible{outline:3px solid #A78BFA;outline-offset:2px;border-radius:8px}
+  .wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 14px}
+
+  /* ── Top ───────────────────────────── */
+  .top{position:sticky;top:0;z-index:1200;background:linear-gradient(180deg,#FFFFFF 0%,#FBF9FF 100%);border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(60,30,120,.05)}
+  .top-inner{padding-top:10px;padding-bottom:8px;display:flex;flex-direction:column;gap:8px}
+  .brand-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand-icon{width:38px;height:38px;border-radius:12px;flex:none;background:linear-gradient(135deg,#5B21B6,#8B5CF6);display:grid;place-items:center;font-size:19px;color:#fff;box-shadow:0 5px 12px rgba(91,33,182,.3)}
+  h1{margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
+  .brand-sub{margin:1px 0 0;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw}
+  .seg{display:flex;background:#EEE9FB;border-radius:999px;padding:3px;flex:none;gap:2px}
+  .seg-btn{border:0;background:transparent;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:800;color:#5B4E85;white-space:nowrap;transition:.15s}
+  .seg-btn.active{background:#fff;color:var(--primary);box-shadow:0 2px 6px rgba(60,30,120,.15)}
+
+  .search-box{display:flex;align-items:center;gap:7px;background:#fff;border:1.5px solid var(--line);border-radius:13px;padding:0 8px 0 12px;height:42px;box-shadow:var(--shadow-sm)}
+  .search-box:focus-within{border-color:#A78BFA;box-shadow:0 0 0 3px rgba(124,58,237,.14)}
+  .search-ico{font-size:14px;opacity:.6;flex:none}
+  #q{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;font-size:15px;padding:0}
+  #q::-webkit-search-cancel-button{display:none}
+  .search-clear{flex:none;width:26px;height:26px;border:0;border-radius:8px;background:#EFECF8;color:#5B4E85;font-size:12px;display:grid;place-items:center}
+  .search-clear:hover{background:#E4DEF5}
+
+  .summary-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px}
+  .summary-row::-webkit-scrollbar{display:none}
+  .sum-chip{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1.5px solid var(--line);background:#fff;color:#4A3F75;border-radius:12px;padding:7px 10px;font-size:13px;font-weight:800;white-space:nowrap;transition:.15s}
+  .sum-chip b{font-size:12px;font-weight:800;background:rgba(91,33,182,.08);border-radius:999px;padding:1px 7px;line-height:1.5}
+  .sum-chip.active{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 4px 10px rgba(91,33,182,.28)}
+  .sum-chip.active b{background:rgba(255,255,255,.24);color:#fff}
+  .sum-chip.want.active{background:var(--pink);border-color:var(--pink);box-shadow:0 4px 10px rgba(224,50,122,.25)}
+  .sum-chip.visited.active{background:var(--green);border-color:var(--green);box-shadow:0 4px 10px rgba(14,138,95,.25)}
+
+  /* ── Filter chips ──────────────────── */
+  .filters{background:#fff;border-bottom:1px solid var(--line)}
+  .filters-inner{padding:7px 0 8px;display:flex;flex-direction:column;gap:5px}
+  .chip-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:1px 14px;margin:0 -14px}
+  .chip-row::-webkit-scrollbar{display:none}
+  .chip{flex:none;display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--line);background:#fff;color:#4A4070;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+  .chip .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .chip.active{background:var(--primary-soft);border-color:#A78BFA;color:var(--primary);font-weight:800}
+  .chip .cnt{font-size:11px;font-weight:700;opacity:.65}
+
+  /* ── Map ───────────────────────────── */
+  main{padding-top:10px;padding-bottom:26px}
+  .map-wrap{position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);background:#E9E4F7}
+  #map{height:44vh;min-height:300px;max-height:440px;width:100%;z-index:1}
+  .map-hint{position:absolute;left:10px;bottom:10px;z-index:500;background:rgba(27,21,53,.78);color:#fff;font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;pointer-events:none}
+  .leaflet-container{font-family:var(--font)}
+  .leaflet-popup-content-wrapper{border-radius:16px;box-shadow:0 10px 30px rgba(40,20,90,.22)}
+  .leaflet-popup-content{margin:12px 14px;min-width:200px}
+  .pop-name{font-size:15.5px;font-weight:800;letter-spacing:-.01em;margin-bottom:4px}
+  .pop-meta{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+  .pop-desc{font-size:12.5px;color:var(--ink-2);line-height:1.45;margin:0 0 6px}
+  .pop-addr{font-size:11.5px;color:var(--muted);margin:0 0 8px}
+  .pop-links{display:flex;flex-wrap:wrap;gap:5px}
+  .pop-links a,.pop-links button{font-size:12px;font-weight:800;text-decoration:none;border-radius:9px;padding:5px 8px;border:1.5px solid var(--line);background:#fff;color:var(--ink-2)}
+  .pop-links .nv{border-color:#B9EBD5;background:#EAFBF3;color:#0B7A52}
+  .pop-links .kk{border-color:#F3E1A8;background:#FFF9DB;color:#7A5B00}
+  .pop-links .go{border-color:#CDBBFB;background:var(--primary-soft);color:var(--primary)}
+
+  /* Cluster + pin icons */
+  .pin-ico{background:transparent;border:0}
+  .pin{width:30px;height:30px;border-radius:50% 50% 50% 8px;transform:rotate(45deg);border:2.5px solid #fff;box-shadow:0 3px 8px rgba(40,20,90,.35);display:grid;place-items:center}
+  .pin span{transform:rotate(-45deg);font-size:13px;line-height:1;color:#fff;font-weight:800}
+  .cl-ico{background:transparent;border:0}
+  .cluster{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#5B21B6,#8B5CF6);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;border:3px solid #fff;box-shadow:0 4px 12px rgba(91,33,182,.4)}
+
+  /* ── Toolbar ───────────────────────── */
+  .toolbar{display:flex;align-items:center;gap:8px;margin:12px 0 8px;flex-wrap:wrap}
+  #resultInfo{font-size:13px;font-weight:800;color:var(--ink-2);white-space:nowrap}
+  #resultInfo span{color:var(--primary)}
+  .sort-sel{height:34px;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:0 24px 0 10px;font-size:12.5px;font-weight:700;color:var(--ink-2);-webkit-appearance:none;appearance:none;box-shadow:var(--shadow-sm);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%236E6890' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;background-size:15px}
+  .add-btn{margin-left:auto;border:1.5px dashed #A78BFA;background:var(--primary-soft);color:var(--primary);border-radius:11px;padding:7px 12px;font-size:13px;font-weight:800;white-space:nowrap}
+  .add-btn:hover{background:#E9DEFF}
+
+  /* ── Cards ─────────────────────────── */
+  .cards{display:grid;grid-template-columns:1fr;gap:10px}
+  @media (min-width:680px){ .cards{grid-template-columns:repeat(2,1fr);gap:12px} }
+  @media (min-width:1020px){ .cards{grid-template-columns:repeat(3,1fr)} }
+  .card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 13px 11px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:7px;transition:box-shadow .15s,opacity .15s,background .15s;scroll-margin-top:270px}
+  .card:hover{box-shadow:var(--shadow)}
+  .card.flash{animation:flash 1.4s ease}
+  @keyframes flash{0%{box-shadow:0 0 0 3px #8B5CF6}100%{box-shadow:0 0 0 0 rgba(139,92,246,0)}}
+  .card.is-visited{opacity:.62;background:#FBFAFE}
+  .card.is-visited:hover{opacity:.78}
+  .card-head{display:flex;align-items:flex-start;gap:8px}
+  .card-title{flex:1;min-width:0}
+  .card-name{margin:0;font-size:16.5px;font-weight:800;letter-spacing:-.02em;line-height:1.3;word-break:keep-all}
+  .card-area{margin:1px 0 0;font-size:12px;color:var(--muted);font-weight:600}
+  .visit-flag{flex:none;display:inline-flex;align-items:center;gap:3px;background:var(--green-soft);color:var(--green);border:1px solid #BFEBD9;border-radius:999px;padding:3px 8px;font-size:11.5px;font-weight:800;white-space:nowrap}
+  .want-flag{flex:none;display:inline-flex;align-items:center;gap:3px;background:var(--pink-soft);color:var(--pink);border:1px solid #F8C6DC;border-radius:999px;padding:3px 8px;font-size:11.5px;font-weight:800;white-space:nowrap}
+  .badges{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  .badge{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:2.5px 8px;font-size:11.5px;font-weight:800;white-space:nowrap;line-height:1.5}
+  .badge.date{background:#F3EEFF;color:#5B21B6;border:1px solid #E0D4FF}
+  .badge.type{background:#F4F2FA;color:#4A4070;border:1px solid #E8E2F6}
+  .badge.mem{border:1px solid transparent}
+  .badge.mine{background:#FFF4E0;color:#9A5B00;border:1px solid #F3D9A8}
+  .card-desc{margin:0;font-size:13.5px;color:var(--ink-2);line-height:1.5;word-break:keep-all}
+  .card-addr{margin:0;font-size:12px;color:var(--muted);display:flex;gap:4px;align-items:flex-start;line-height:1.4}
+  .card-addr .pin-i{flex:none}
+  .card-src{font-size:11px;color:#8A84A8}
+  .card-src a{color:#6D4FD0;text-decoration:none;font-weight:700}
+  .card-actions{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+  .maps-row{display:flex;gap:6px}
+  .map-link{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;text-decoration:none;border-radius:11px;padding:8px 6px;font-size:12.5px;font-weight:800;border:1.5px solid transparent;white-space:nowrap}
+  .map-link.nv{background:#EAFBF3;color:#0B7A52;border-color:#B9EBD5}
+  .map-link.nv:hover{background:#D9F5E8}
+  .map-link.kk{background:#FFF9DB;color:#7A5B00;border-color:#F3E1A8}
+  .map-link.kk:hover{background:#FFF3BF}
+  .marks-row{display:flex;gap:6px}
+  .mark-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1.5px solid var(--line);background:#fff;color:#5A5380;border-radius:11px;padding:8px 6px;font-size:12.5px;font-weight:800;white-space:nowrap;transition:.15s}
+  .mark-btn:hover{border-color:#C9B8FA}
+  .mark-btn.want.active{background:var(--pink-soft);border-color:#F29CBE;color:var(--pink)}
+  .mark-btn.visited.active{background:var(--green-soft);border-color:#8ED9BD;color:var(--green)}
+  .mine-row{display:flex;gap:6px;justify-content:flex-end}
+  .mine-btn{border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:4px 9px;font-size:11.5px;font-weight:800;color:#5A5380}
+  .mine-btn.del{color:#B42318;border-color:#F4C7C3;background:#FEF3F2}
+
+  .empty{text-align:center;padding:34px 16px;color:var(--muted);font-size:14px;background:#fff;border:1px dashed #D6CBF5;border-radius:var(--radius);margin-top:10px}
+  .empty b{color:var(--ink-2)}
+  .empty button{margin-top:10px;border:0;background:var(--primary-soft);color:var(--primary);font-weight:800;border-radius:10px;padding:8px 12px;font-size:13px}
+
+  footer{margin-top:22px;padding:14px 4px 8px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);line-height:1.6}
+  footer b{color:var(--ink-2)}
+  footer a{color:#6D4FD0;text-decoration:none;font-weight:700}
+
+  /* ── Modal ─────────────────────────── */
+  .modal{position:fixed;inset:0;z-index:3000;display:flex;align-items:flex-end;justify-content:center}
+  .modal-back{position:absolute;inset:0;background:rgba(20,12,45,.5);backdrop-filter:blur(2px)}
+  .modal-card{position:relative;width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:#fff;border-radius:22px 22px 0 0;padding:16px 16px 22px;box-shadow:0 -10px 40px rgba(30,15,70,.25)}
+  @media (min-width:560px){ .modal{align-items:center} .modal-card{border-radius:22px;margin:16px} }
+  .modal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .modal-head h2{margin:0;font-size:17px;font-weight:800;letter-spacing:-.02em}
+  .modal-close{border:0;background:#F1EDFA;border-radius:10px;width:32px;height:32px;font-size:14px;font-weight:800;color:#5A5380}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800;color:#4A4070}
+  .field.full{grid-column:1 / -1}
+  .field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:9px 10px;font-size:14px;font-weight:600;background:#FCFBFF;color:var(--ink)}
+  .field textarea{resize:vertical;min-height:64px}
+  .field small{font-weight:600;color:var(--muted);font-size:11px}
+  .modal-actions{display:flex;gap:8px;margin-top:12px}
+  .btn{border-radius:12px;padding:11px 14px;font-size:14px;font-weight:800;border:1.5px solid var(--line);background:#fff;color:var(--ink-2);flex:1}
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 5px 14px rgba(91,33,182,.28)}
+  .btn.danger{color:#B42318;border-color:#F4C7C3;background:#FEF3F2}
+  .form-err{color:#B42318;font-size:12px;font-weight:700;margin:6px 0 0}
+
+  @media (max-width:360px){ h1{font-size:17px} .seg-btn{padding:6px 9px;font-size:12px} }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">💜</div>
+        <div>
+          <h1>방지순례 맵</h1>
+          <p class="brand-sub">BTS 성지순례 지도 · <span id="brandCount">0</span>곳 · 최신순</p>
+        </div>
+      </div>
+      <div class="seg" role="tablist" aria-label="보기 전환">
+        <button id="tabMap" class="seg-btn active" role="tab" aria-selected="true">🗺 지도</button>
+        <button id="tabList" class="seg-btn" role="tab" aria-selected="false">📋 목록</button>
+      </div>
+    </div>
+    <div class="search-box">
+      <span class="search-ico" aria-hidden="true">🔍</span>
+      <input id="q" type="search" placeholder="장소·동네·멤버·설명 검색" autocomplete="off" aria-label="장소 검색">
+      <button id="qClear" class="search-clear" type="button" aria-label="검색어 지우기" hidden>✕</button>
+    </div>
+    <div class="summary-row" role="group" aria-label="모아보기">
+      <button class="sum-chip active" data-quick="all" aria-pressed="true">전체 <b id="cntAll">0</b></button>
+      <button class="sum-chip want" data-quick="want" aria-pressed="false">❤️ 가고 싶음 <b id="cntWant">0</b></button>
+      <button class="sum-chip visited" data-quick="visited" aria-pressed="false">✓ 방문함 <b id="cntVisited">0</b></button>
+    </div>
+  </div>
+</header>
+
+<section class="filters" aria-label="필터">
+  <div class="wrap filters-inner">
+    <div class="chip-row" id="regionChips" role="group" aria-label="지역 필터"></div>
+    <div class="chip-row" id="memberChips" role="group" aria-label="멤버 필터"></div>
+    <div class="chip-row" id="typeChips" role="group" aria-label="종류 필터"></div>
+  </div>
+</section>
+
+<main class="wrap">
+  <div id="mapWrap" class="map-wrap">
+    <div id="map" aria-label="BTS 성지 지도"></div>
+    <div class="map-hint">핀을 누르면 장소 정보가 열려요</div>
+  </div>
+  <div class="toolbar">
+    <span id="resultInfo">0곳</span>
+    <select id="sortSel" class="sort-sel" aria-label="정렬 기준">
+      <option value="recent">최신순</option>
+      <option value="name">이름순</option>
+    </select>
+    <button id="addBtn" class="add-btn" type="button">＋ 장소 직접 추가</button>
+  </div>
+  <div id="cards" class="cards"></div>
+  <div id="empty" class="empty" hidden>
+    <div><b>조건에 맞는 장소가 없어요.</b></div>
+    <div>검색어나 필터를 바꿔 보세요.</div>
+    <button id="resetAll" type="button">필터·검색 초기화</button>
+  </div>
+  <footer>
+    <p><b>💜 방지순례 맵</b>은 아미가 직접 쓰는 비공식 팬 지도예요. 장소 정보는 2026년 12월 기준으로 공개 기사·공식 관광 안내·지도로 확인한 내용이며, 영업시간·운영 여부는 방문 전에 꼭 다시 확인해 주세요.</p>
+    <p>지도 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · 지도 라이브러리 Leaflet</p>
+    <p>❤️ 가고 싶음·✓ 방문함·내가 추가한 장소는 <b>이 기기 브라우저에만</b> 저장돼요. 누구와 링크를 공유해도 서로 섞이지 않아요. 개인정보는 수집하지 않아요.</p>
+  </footer>
+</main>
+
+<!-- 장소 추가/수정 모달 -->
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-back" id="modalBack"></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="modalTitle">＋ 장소 직접 추가</h2>
+      <button class="modal-close" id="modalClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <form id="placeForm" novalidate>
+      <div class="form-grid">
+        <label class="field full">장소 이름 *
+          <input id="fName" name="name" type="text" maxlength="40" placeholder="예: 내가 좋아하는 아미 카페" required>
+        </label>
+        <label class="field">지역
+          <select id="fRegion" name="region">
+            <option value="서울">서울</option>
+            <option value="부산">부산</option>
+            <option value="제주">제주</option>
+            <option value="대구">대구</option>
+            <option value="기타">기타(강원 등)</option>
+          </select>
+        </label>
+        <label class="field">동네 (선택)
+          <input id="fArea" name="area" type="text" maxlength="20" placeholder="예: 성수, 해운대">
+        </label>
+        <label class="field">멤버
+          <select id="fMember" name="member">
+            <option value="단체">단체</option>
+            <option value="RM">RM</option>
+            <option value="진">진</option>
+            <option value="슈가">슈가</option>
+            <option value="제이홉">제이홉</option>
+            <option value="지민">지민</option>
+            <option value="뷔">뷔</option>
+            <option value="정국">정국</option>
+          </select>
+        </label>
+        <label class="field">종류
+          <select id="fType" name="type">
+            <option value="식당">식당</option>
+            <option value="카페">카페</option>
+            <option value="촬영지">촬영지</option>
+            <option value="명소·전시">명소·전시</option>
+          </select>
+        </label>
+        <label class="field full">주소 (선택)
+          <input id="fAddr" name="addr" type="text" maxlength="80" placeholder="예: 서울특별시 성동구 연무장5길 7">
+        </label>
+        <label class="field full">한 줄 메모 (선택)
+          <input id="fDesc" name="desc" type="text" maxlength="120" placeholder="예: 뷔가 다녀간 카페, 시즌 메뉴 추천">
+        </label>
+        <label class="field">위도 lat (선택)
+          <input id="fLat" name="lat" type="text" inputmode="decimal" placeholder="예: 37.5442">
+        </label>
+        <label class="field">경도 lng (선택)
+          <input id="fLng" name="lng" type="text" inputmode="decimal" placeholder="예: 127.0529">
+        </label>
+        <div class="field full"><small>위도·경도를 비우면 고른 지역의 중심에 핀이 놓여요. 정확한 위치는 네이버·카카오 지도에서 주소를 검색해 좌표를 복사해 넣을 수 있어요.</small></div>
+      </div>
+      <p id="formErr" class="form-err" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="cancelBtn">취소</button>
+        <button type="submit" class="btn primary" id="saveBtn">저장하기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+const PLACES = [{"id":"gwanghwamun","name":"광화문광장","area":"광화문","region":"서울","members":["단체"],"type":"명소·전시","desc":"2026.03.21 'BTS COMEBACK LIVE: ARIRANG' 완전체 컴백 무대가 열린 광장(약 10.4만 명).","addr":"서울특별시 종로구 세종대로 172","source":"https://www.korea.kr/news/reporterView.do?newsId=148972681","date_label":"2026.03","sort_date":"2026-03-21","checked":"2026.12.25","lat":37.57278,"lng":126.97686,"x":null},{"id":"museum","name":"국립중앙박물관","area":"용산","region":"서울","members":["단체","RM"],"type":"명소·전시","desc":"2020 '디어 클래스' 연설·'어기영차' 촬영지. 2026.06 RM이 글로벌 홍보대사로 위촉됐다.","addr":"서울특별시 용산구 서빙고로 137","source":"https://www.korea.kr/news/reporterView.do?newsId=148972681","date_label":"2026.06","sort_date":"2026-06-19","checked":"2026.09.29","lat":37.52396,"lng":126.98031,"x":null},{"id":"hybe","name":"하이브 사옥(용산)","area":"용산","region":"서울","members":["단체"],"type":"명소·전시","desc":"BTS 소속사 본사. 외관과 뒤쪽 서포트 카페만 둘러보는 코스로, 2026 'K-POP 성지순례' 명소에 뽑혔다.","addr":"서울특별시 용산구 한강대로 42","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2026.12 확인","sort_date":"2026-12-25","checked":"2026.12.25","lat":37.52465,"lng":126.96416,"x":null},{"id":"bighit_old","name":"빅히트 구사옥(청구빌딩)","area":"논현","region":"서울","members":["단체"],"type":"명소·전시","desc":"연습생 시절 사옥. 2026.12 김우빈이 산 건물로 다시 화제에 오르며 팬 낙서 벽이 그대로 보존되고 있다.","addr":"서울특별시 강남구 도산대로16길 13-20","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2026.12","sort_date":"2026-12-11","checked":"2026.11.13","lat":37.51751,"lng":127.02575,"x":"https://x.com/tslamchda/status/2072296347626262844"},{"id":"gyeongbokgung","name":"경복궁(근정전·경회루)","area":"광화문","region":"서울","members":["단체"],"type":"명소·전시","desc":"2020년 지미 팰런 쇼에서 근정전 앞 'IDOL', 경회루 '소우주' 무대를 선보인 궁궐.","addr":"서울특별시 종로구 사직로 161","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2020.09","sort_date":"2020-09-25","checked":"2026.12.01","lat":37.57975,"lng":126.97668,"x":null},{"id":"yoojung","name":"유정식당","area":"논현","region":"서울","members":["단체"],"type":"식당","desc":"연습생 시절부터 다닌 단골 식당. '방탄비빔밥'과 포스터로 가득한 벽이 인증 포인트.","addr":"서울특별시 강남구 도산대로28길 14","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2026.11 확인","sort_date":"2026-11-13","checked":"2026.11.13","lat":37.5186649,"lng":127.0280133,"x":null},{"id":"hyuga","name":"카페 휴가(HYUGA)","area":"논현","region":"서울","members":["단체"],"type":"카페","desc":"멤버들이 살던 옛 숙소 건물을 개조한 카페. 쪽지 벽과 '방탄소금빵'이 유명.","addr":"서울특별시 강남구 논현로119길 16","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2026.11 확인","sort_date":"2026-11-15","checked":"2026.11.15","lat":37.51046,"lng":127.02971,"x":null},{"id":"hakdong","name":"학동공원","area":"논현","region":"서울","members":["단체"],"type":"명소·전시","desc":"연습생 시절 쉬어가던 공원. 그네·정자와 2022 '달려라 방탄' 재방문의 기억이 담긴 곳.","addr":"서울특별시 강남구 강남대로140길 47","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2026.11 확인","sort_date":"2026-11-13","checked":"2026.11.13","lat":37.51558,"lng":127.02526,"x":null},{"id":"geumhong","name":"금홍짬뽕","area":"논현","region":"서울","members":["진","뷔"],"type":"식당","desc":"진·뷔의 연습생 시절 중국집. 2022 '달려라 방탄 텔레파시'에서 둘이 다시 찾았다.","addr":"서울특별시 강남구 논현로149길 35","source":"https://purplearmy.co/ko/guide/bts-korea-pilgrimage-guide","date_label":"2022.08","sort_date":"2022-08-23","checked":"2026.12","lat":37.51762,"lng":127.02574,"x":null},{"id":"youngcheon","name":"영천영화","area":"청담","region":"서울","members":["정국"],"type":"식당","desc":"육회비빔밥이 명물인 24시간 고깃집. 정국과 97라인 친구들이 찾은 곳으로 알려졌다.","addr":"서울특별시 강남구 도산대로90길 3","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2026.11 확인","sort_date":"2026-11-13","checked":"2026.11.13","lat":37.52396,"lng":127.04958,"x":null},{"id":"geumdwaeji","name":"금돼지식당","area":"약수","region":"서울","members":["정국","지민"],"type":"식당","desc":"정국이 2018년부터 다니는 돼지고기집. 2026년 보도에서도 정국·지민의 단골로 언급됐다.","addr":"서울특별시 중구 다산로 149","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2026.12 확인","sort_date":"2026-12-09","checked":"2026.12.09","lat":37.55714,"lng":127.01181,"x":null},{"id":"on65","name":"온6.5","area":"안국·북촌","region":"서울","members":["RM","지민"],"type":"식당","desc":"RM·지민이 다녀간 김치 요리 다이닝 바. 주류 주문이 필요하고 예약을 권한다.","addr":"서울특별시 종로구 북촌로1길 28","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2026.12 확인","sort_date":"2026-12-25","checked":"2026.12.25","lat":37.5774,"lng":126.98487,"x":null},{"id":"watbread","name":"왓어브레드 용산점","area":"용산","region":"서울","members":["슈가"],"type":"카페","desc":"슈가와 르세라핌 허윤진의 사인이 걸린 샌드위치 가게. 하이브 사옥과 가깝다.","addr":"서울특별시 용산구 한강대로15길 19-19","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2026.12 확인","sort_date":"2026-12-25","checked":"2026.12.25","lat":37.52535,"lng":126.96282,"x":null},{"id":"nodeul","name":"노들섬","area":"용산·한강","region":"서울","members":["단체"],"type":"촬영지","desc":"BTS 'RUN' 뮤직비디오 촬영지. 섬 남단 한강대교 교각 아래 구간이다.","addr":"서울특별시 용산구 양녕로 445","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2026.12 확인","sort_date":"2026-12-25","checked":"2026.12.25","lat":37.51815,"lng":126.95822,"x":null},{"id":"seoulforest","name":"서울숲","area":"성수","region":"서울","members":["제이홉","단체"],"type":"명소·전시","desc":"가사 벤치·테이블과 2023년 제이홉 가든 'J벤치'가 있는 팬의 정원.","addr":"서울특별시 성동구 뚝섬로 273","source":"https://purplearmy.co/ko/guide/bts-korea-pilgrimage-guide","date_label":"2023.09","sort_date":"2023-09-01","checked":"2026.05","lat":37.54359,"lng":127.04474,"x":null},{"id":"hwanki","name":"환기미술관","area":"부암동","region":"서울","members":["RM"],"type":"명소·전시","desc":"RM이 방명록과 인증샷을 남긴 뒤 젊은층 방문이 늘어난 김환기 작품 미술관.","addr":"서울특별시 종로구 자하문로40길 63","source":"https://www.joongang.co.kr/article/25127816","date_label":"2022","sort_date":"2022-12-21","checked":"2026.06","lat":37.59431,"lng":126.96597,"x":null},{"id":"daeo","name":"대오서점","area":"서촌","region":"서울","members":["RM"],"type":"명소·전시","desc":"서울에서 가장 오래된 독립서점. RM이 다녀간 뒤 아미 산책 코스가 됐다.","addr":"서울특별시 종로구 자하문로7길 55","source":"https://www.koreaplaces.com/ko/bts-seoul-pilgrimage-2025/","date_label":"2025","sort_date":"2025-06-30","checked":"2026.06","lat":37.57972,"lng":126.96932,"x":null},{"id":"laneige","name":"라네즈 서울(LANEIGE seoul)","area":"명동","region":"서울","members":["진"],"type":"명소·전시","desc":"2026.06.05 문을 연 라네즈 첫 글로벌 플래그십. 진이 글로벌 앰배서더다.","addr":"서울특별시 중구 명동8길 8","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2026.06","sort_date":"2026-06-05","checked":"2026.11.29","lat":37.56341,"lng":126.98443,"x":null},{"id":"tirtir","name":"티르티르 성수 플래그십","area":"성수","region":"서울","members":["뷔"],"type":"명소·전시","desc":"2025.05 오픈한 플래그십 스토어. 2025.11 뷔가 브랜드 첫 글로벌 앰배서더로 발탁됐다.","addr":"서울특별시 성동구 연무장5길 7","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2025.11","sort_date":"2025-11-01","checked":"2026.11.29","lat":37.5442,"lng":127.05289,"x":null},{"id":"kpop_square","name":"케이팝 스퀘어 홍대","area":"홍대","region":"서울","members":["단체"],"type":"명소·전시","desc":"2025년 K팝 전문 매장으로 개편. 2026.12.16~2027.01.12 BT21 10주년 팝업 'LOVE HOUSE' 진행.","addr":"서울특별시 마포구 양화로 141 (L7 홍대)","source":"https://oshiseoul.com/ko/oshi/bts","date_label":"2026.12","sort_date":"2026-12-16","checked":"2026.11.13","lat":37.5555,"lng":126.92153,"x":null},{"id":"asiad","name":"부산 아시아드 주경기장","area":"연제","region":"부산","members":["단체"],"type":"명소·전시","desc":"2026.06.12~13 'BTS WORLD TOUR ARIRANG IN BUSAN' 2회 공연이 열린 데뷔 13주년 무대.","addr":"부산광역시 연제구 사직로 344","source":"https://www.dailian.co.kr/news/view/1639742/","date_label":"2026.06","sort_date":"2026-06-13","checked":"2026.06.13","lat":35.19008,"lng":129.05955,"x":null},{"id":"oegatjip","name":"외갓집","area":"기장 일광","region":"부산","members":["뷔","진","제이홉"],"type":"식당","desc":"2026.06.11 부산 공연 전날 뷔·진·제이홉이 찾은 기장 일광 맛집.","addr":"부산광역시 기장군 일광읍 학리등대로 101","source":"https://blog.naver.com/samgakwoou/224321183699","date_label":"2026.06","sort_date":"2026-06-11","checked":"2026.06.19","lat":35.2586,"lng":129.24454,"x":null},{"id":"jamae","name":"자매국밥","area":"광안리","region":"부산","members":["뷔","진","제이홉","RM"],"type":"식당","desc":"2026.06.12 공연 첫날 점심 뷔·진·제이홉이 들른 광안리 국밥집(RM은 다음 날).","addr":"부산광역시 수영구 민락본동로27번길 56","source":"https://blog.naver.com/samgakwoou/224321183699","date_label":"2026.06","sort_date":"2026-06-12","checked":"2026.06.19","lat":35.15854,"lng":129.12683,"x":null},{"id":"busanjip","name":"부산집(언양불고기)","area":"광안리","region":"부산","members":["단체"],"type":"식당","desc":"2026.06.12 공연 후 BTS 회식이 열린 광안리 언양불고기집.","addr":"부산광역시 수영구 남천바다로 32 2층","source":"https://blog.naver.com/samgakwoou/224321183699","date_label":"2026.06","sort_date":"2026-06-12","checked":"2026.06.19","lat":35.14927,"lng":129.1129,"x":null},{"id":"nagahama","name":"나가하마만게츠","area":"해운대","region":"부산","members":["뷔","단체"],"type":"식당","desc":"2026.06.13 공연 마지막 날 점심 뷔와 멤버들이 방문한 해운대 라멘집.","addr":"부산광역시 해운대구 우동1로 57 대영빌딩 1층","source":"https://blog.naver.com/samgakwoou/224321183699","date_label":"2026.06","sort_date":"2026-06-13","checked":"2026.06.19","lat":35.16656,"lng":129.15751,"x":null},{"id":"zm","name":"ZM-illennial(지밀레니얼)","area":"대연동","region":"부산","members":["지민"],"type":"카페","desc":"지민 아버지가 운영하는 대연동 카페. 2026.11 약 1년 뒤 영업 종료를 예고했다.","addr":"부산광역시 남구 진남로 135 B동 1층","source":"https://www.mk.co.kr/article/12194319","date_label":"2026.11","sort_date":"2026-11-02","checked":"2025.12","lat":35.13821,"lng":129.08365,"x":"https://x.com/maybelove1127/status/2040050107689906241"},{"id":"gamcheon","name":"감천문화마을 BTS 벽화","area":"사하","region":"부산","members":["지민","정국"],"type":"명소·전시","desc":"한지공방 옆 골목에 지민·정국의 대형 벽화가 있는 감천문화마을.","addr":"부산광역시 사하구 감내2로 203","source":"https://www.seoul.co.kr/news/plan/2026/06/08/20260608022001","date_label":"2026.06","sort_date":"2026-06-08","checked":"2026.06.13","lat":35.09634,"lng":129.00879,"x":null},{"id":"busan_park","name":"부산시민공원 '뷔 로드'","area":"부전","region":"부산","members":["뷔"],"type":"명소·전시","desc":"2019년 뷔가 찍은 사진 구도 그대로 부산시가 포토존을 만든 시민마루 '뷔 로드'.","addr":"부산광역시 부산진구 시민공원로 73","source":"https://www.seoul.co.kr/news/plan/2026/06/08/20260608022001","date_label":"2026.06","sort_date":"2026-06-08","checked":"2026.06.13","lat":35.16892,"lng":129.05734,"x":null},{"id":"lego","name":"만덕레고마을","area":"만덕","region":"부산","members":["정국"],"type":"명소·전시","desc":"정국이 어린 시절을 보낸 만덕동의 알록달록한 레고마을. '정국 투어' 코스.","addr":"부산광역시 북구 은행나무로23번길 40","source":"https://www.seoul.co.kr/news/plan/2026/06/08/20260608022001","date_label":"2026.06","sort_date":"2026-06-08","checked":"2026.06.13","lat":35.20778,"lng":129.03901,"x":null},{"id":"busan_museum","name":"부산시립미술관 이우환 공간","area":"해운대","region":"부산","members":["RM"],"type":"명소·전시","desc":"RM이 2019년 방명록을 남긴 뒤 관람객이 4배로 늘어난 미술관 공간.","addr":"부산광역시 해운대구 APEC로 58","source":"https://biz.heraldcorp.com/article/10888423","date_label":"2026.06","sort_date":"2026-06-08","checked":"2026.06.13","lat":35.16679,"lng":129.13698,"x":null},{"id":"ilpum","name":"일품한우","area":"해운대","region":"부산","members":["뷔"],"type":"식당","desc":"뷔와 봉준호 감독 등이 찾은 해운대 한우 전문점.","addr":"부산광역시 해운대구 해운대로570번길 49","source":"https://www.visitbusan.net/index.do?menuCd=DOM_000000201001001000&uc_seq=2195","date_label":"2026.06","sort_date":"2026-06-08","checked":"2026.06.13","lat":35.16034,"lng":129.15737,"x":null},{"id":"dongnae","name":"동래밀면","area":"동래","region":"부산","members":["RM"],"type":"식당","desc":"RM이 직접 인증한 부산 대표 밀면집.","addr":"부산광역시 동래구 명륜로 47","source":"https://app.tripdoc.kr/ko/magazine/bts-busan-food-pilgrimage","date_label":"2026.06","sort_date":"2026-06-08","checked":"2026.06.13","lat":35.19834,"lng":129.0842,"x":null},{"id":"mangna","name":"맛나분식","area":"금정 서동","region":"부산","members":["지민"],"type":"식당","desc":"지민이 어린 시절 즐겨 먹은 서동미로시장 계란만두 분식집.","addr":"부산광역시 금정구 서동시장길 42-4","source":"https://www.visitbusan.net/index.busan?menuCd=DOM_000000202003001000&uc_seq=2212","date_label":"2026.06","sort_date":"2026-06-08","checked":"2026.06.13","lat":35.21609,"lng":129.10176,"x":null},{"id":"youngforever","name":"카페 영포에버","area":"조천","region":"제주","members":["단체"],"type":"카페","desc":"'Young Forever' 스페셜 앨범 화보 촬영지. 촬영 때 쓰인 열기구가 카페 안에 전시돼 있다.","addr":"제주특별자치도 제주시 조천읍 남조로 2109-36","source":"https://visitjeju.net/kr/themtour/view?contentsid=CNTS_300000000014133","date_label":"2016 화보 · 2026.09","sort_date":"2026-09-29","checked":"2026.09.29","lat":33.51641,"lng":126.64593,"x":null},{"id":"camellia","name":"카멜리아힐","area":"안덕","region":"제주","members":["진"],"type":"명소·전시","desc":"'Love Yourself: Her' 포토북에서 진의 포스터가 촬영된 동백수목원.","addr":"제주특별자치도 서귀포시 안덕면 병악로 166","source":"https://visitjeju.net/kr/themtour/view?contentsid=CNTS_300000000014133","date_label":"2017 화보 · 2026.09","sort_date":"2026-09-29","checked":"2026.09.29","lat":33.28965,"lng":126.3699,"x":null},{"id":"mulhang","name":"물항식당 탑동점","area":"탑동","region":"제주","members":["진"],"type":"식당","desc":"진이 '달려라 석진' EP.1(2024.08) 한라산 등반 뒤 들른 물회집.","addr":"제주특별자치도 제주시 건입동 1319-14 (임항로 37-4)","source":"https://visitjeju.net/kr/themtour/view?contentsid=CNTS_300000000014133","date_label":"2024.08","sort_date":"2024-08-13","checked":"2026.09.29","lat":33.51691,"lng":126.5291,"x":null},{"id":"veke","name":"베케정원","area":"효돈","region":"제주","members":["진"],"type":"카페","desc":"진이 '핸섬가이즈' 촬영 때 찾은 정원 카페. 2025.09 아미가 심은 무궁화나무가 있다.","addr":"제주특별자치도 서귀포시 효돈로 48","source":"https://visitjeju.net/kr/themtour/view?contentsid=CNTS_300000000014133","date_label":"2025.09","sort_date":"2025-09-01","checked":"2026.09.29","lat":33.26241,"lng":126.60593,"x":null},{"id":"snoopy","name":"스누피 가든","area":"구좌","region":"제주","members":["지민"],"type":"명소·전시","desc":"지민이 다녀간 뒤 아미 필수 코스가 된 스누피 테마 가든.","addr":"제주특별자치도 제주시 구좌읍 금백조로 930","source":"https://visitjeju.net/kr/themtour/view?contentsid=CNTS_300000000014133","date_label":"2026.09 안내","sort_date":"2026-09-29","checked":"2026.09.29","lat":33.44476,"lng":126.77923,"x":null},{"id":"samgeori","name":"삼거리농원","area":"안덕","region":"제주","members":["지민","정국"],"type":"식당","desc":"막내즈 '이게 맞아?!'에서 감탄한 솥뚜껑 닭볶음탕 맛집.","addr":"제주특별자치도 서귀포시 안덕면 사계남로 235","source":"https://visitjeju.net/kr/themtour/view?contentsid=CNTS_300000000014133","date_label":"2024 방영 · 2026.09","sort_date":"2026-09-29","checked":"2026.09.29","lat":33.23411,"lng":126.30824,"x":null},{"id":"chaida","name":"짜이다방","area":"안덕","region":"제주","members":["뷔"],"type":"카페","desc":"뷔가 2023.10 'Welcome Autumn' 사진을 올린 산방산 뷰 인도풍 카페.","addr":"제주특별자치도 서귀포시 안덕면 사계리 1934-3","source":"https://visitjeju.net/kr/themtour/view?contentsid=CNTS_300000000014133","date_label":"2023.10","sort_date":"2023-10-01","checked":"2026.09.29","lat":33.2344,"lng":126.308,"x":null},{"id":"yacht","name":"차귀도 요트투어","area":"한경","region":"제주","members":["지민","정국"],"type":"촬영지","desc":"정국·지민이 '이게 맞아?!' 촬영으로 탔던 요트 투어. 예약 때 아미라고 하면 같은 요트를 배정한다.","addr":"제주특별자치도 제주시 한경면 한경해안로 156 2층","source":"https://visitjeju.net/kr/themtour/view?contentsid=CNTS_300000000014133","date_label":"2024 방영 · 2026.09","sort_date":"2026-09-29","checked":"2026.09.29","lat":33.34056,"lng":126.16668,"x":null},{"id":"suga_mural","name":"슈가 벽화거리(물베기거리)","area":"남구 명덕","region":"대구","members":["슈가"],"type":"명소·전시","desc":"슈가의 옛 작업실 골목에 팬들과 상인회가 조성한 벽화 거리(2022). 2026.03에도 아미 발길이 이어진다.","addr":"대구광역시 남구 명덕로 154 일대","source":"https://www.idaegu.co.kr/news/articleView.html?idxno=542009","date_label":"2026.03","sort_date":"2026-03-22","checked":"2026.03.22","lat":35.85655,"lng":128.59454,"x":null},{"id":"v_mural","name":"뷔 벽화(대성초등학교)","area":"서구 비산","region":"대구","members":["뷔"],"type":"명소·전시","desc":"뷔의 모교 대성초 담장을 따라 60m 이어지는 뷔 벽화. 학교 안에는 들어가지 않는다.","addr":"대구광역시 서구 비산동 대성초등학교","source":"https://www.yeongnam.com/web/view.php?key=20230823010002988","date_label":"2022.05","sort_date":"2022-05-01","checked":"2026.09","lat":35.87086,"lng":128.57729,"x":null},{"id":"dalseong","name":"달성공원","area":"중구","region":"대구","members":["뷔"],"type":"명소·전시","desc":"뷔가 어린 시절 뛰어놀던 대구의 오래된 공원.","addr":"대구광역시 중구 달성공원로 35","source":"https://news.imaeil.com/Culture/2019062611253531625","date_label":"2019","sort_date":"2019-06-26","checked":"2026.09","lat":35.8757,"lng":128.58209,"x":null},{"id":"goyang","name":"고양종합운동장","area":"일산","region":"기타","members":["단체"],"type":"명소·전시","desc":"2026.04.09·11·12 'BTS WORLD TOUR ARIRANG' 개막 3회 공연(총 13.2만 명)이 열린 주경기장.","addr":"경기도 고양시 일산서구 중앙로 1601","source":"https://www.dt.co.kr/article/12078737","date_label":"2026.04","sort_date":"2026-04-12","checked":"2026.06","lat":37.67648,"lng":126.74315,"x":null},{"id":"chuncheon_market","name":"춘천 풍물시장","area":"춘천","region":"기타","members":["뷔"],"type":"명소·전시","desc":"2025.02 뷔가 군복 입고 벤치 사진을 올려 '아미 성지'가 된 경춘선 철로 아래 시장.","addr":"강원특별자치도 춘천시 영서로 2352-24 (온의동)","source":"https://www.topstarnews.net/news/articleView.html?idxno=15614245","date_label":"2025.02","sort_date":"2025-02-23","checked":"2025.03.17","lat":37.86734,"lng":127.71739,"x":null},{"id":"lake192","name":"레이크192","area":"춘천 사북","region":"기타","members":["단체"],"type":"촬영지","desc":"'인더숲 BTS편' 시즌1(2020)을 6박 7일 촬영한 호수 펜션. 지금도 숙박할 수 있다.","addr":"강원특별자치도 춘천시 사북면 가일길 555","source":"https://namu.wiki/w/%EB%B0%A9%ED%83%84%EC%86%8C%EB%85%84%EB%8B%A8/%EA%B4%80%EB%A0%A8%20%EC%9E%A5%EC%86%8C","date_label":"2020","sort_date":"2020-08-19","checked":"2026.06.15","lat":38.01788,"lng":127.69201,"x":null},{"id":"soop2","name":"인더숲 BTS편 시즌2","area":"평창 봉평","region":"기타","members":["단체"],"type":"촬영지","desc":"'인더숲 BTS편' 시즌2(2021) 촬영지. 하이브가 부지를 매입해 리모델링했다.","addr":"강원특별자치도 평창군 봉평면 북길동길 298","source":"https://namu.wiki/w/%EB%B0%A9%ED%83%84%EC%86%8C%EB%85%84%EB%8B%A8/%EA%B4%80%EB%A0%A8%20%EC%9E%A5%EC%86%8C","date_label":"2021","sort_date":"2021-10-01","checked":"2026.07.29","lat":37.64231,"lng":128.38274,"x":null},{"id":"naksan","name":"낙산해수욕장","area":"양양","region":"기타","members":["뷔"],"type":"촬영지","desc":"2022년 뷔의 방문 이후 팬들이 찾는 동해안 성지.","addr":"강원특별자치도 양양군 양양읍 조산리","source":"https://www.starnewskorea.com/music/2025/07/27/2025072706514597325","date_label":"2022","sort_date":"2022-08-01","checked":"2025.07.27","lat":38.11563,"lng":128.63601,"x":null},{"id":"yeongdeok","name":"경정리 해안","area":"영덕 축산","region":"기타","members":["뷔"],"type":"촬영지","desc":"화양연화 시리즈에서 뷔가 절벽에서 바다로 뛰어내린 장면을 찍은 해안.","addr":"경상북도 영덕군 축산면 경정리 (경정해수욕장)","source":"https://news.imaeil.com/Culture/2019062611253531625","date_label":"2015","sort_date":"2015-04-29","checked":"2025.07.27","lat":36.48272,"lng":129.43345,"x":null},{"id":"jumunjin","name":"주문진 향호해변 BTS 버스정류장","area":"강릉 주문진","region":"기타","members":["단체"],"type":"촬영지","desc":"'YOU NEVER WALK ALONE' 재킷 촬영지. 강릉시가 버스정류장 세트를 복원해 포토존으로 운영한다.","addr":"강원특별자치도 강릉시 주문진읍 향호리 8-39","source":"https://www.sportsseoul.com/news/read/1625869","date_label":"2017 · 2026.03","sort_date":"2026-03-23","checked":"2026.03.23","lat":37.91234,"lng":128.81704,"x":null},{"id":"iryeong","name":"일영역","area":"양주 장흥","region":"기타","members":["단체"],"type":"촬영지","desc":"'봄날' MV 도입부에 나온 교외선 간이역. 2025년 1월 다시 기차가 다니니 선로에는 들어가지 않는다.","addr":"경기도 양주시 장흥면 일영로 647번길 25","source":"https://kchingu.net/ko/posts/bts-mv-filming-locations-korea/","date_label":"2017","sort_date":"2017-02-13","checked":"2026.12.15","lat":37.70057,"lng":126.92897,"x":null},{"id":"maengbang","name":"맹방해수욕장","area":"삼척 근덕","region":"기타","members":["단체"],"type":"촬영지","desc":"'Permission to Dance' 컨셉 포토 촬영지. 파라솔·선베드 포토존이 재현돼 있다.","addr":"강원특별자치도 삼척시 근덕면 하맹방리 12-1","source":"https://namu.wiki/w/%EB%B0%A9%ED%83%84%EC%86%8C%EB%85%84%EB%8B%A8/%EA%B4%80%EB%A0%A8%20%EC%9E%A5%EC%86%8C","date_label":"2021","sort_date":"2021-05-21","checked":"2026.12.15","lat":37.39055,"lng":129.23149,"x":null}];
+
+(function(){
+  'use strict';
+
+  const LS_MARKS = 'bts_pilgrim_v1_marks';
+  const LS_CUSTOM = 'bts_pilgrim_v1_custom';
+  const REGIONS = ['전체','서울','부산','제주','대구','기타'];
+  const REGION_LABEL = { '전체':'전체', '서울':'서울', '부산':'부산', '제주':'제주', '대구':'대구', '기타':'기타(강원 등)' };
+  const MEMBERS = ['전체','단체','RM','진','슈가','제이홉','지민','뷔','정국'];
+  const TYPES = ['전체','식당','카페','촬영지','명소·전시'];
+  const MEMBER_COLOR = { '단체':'#5B21B6', 'RM':'#2563EB', '진':'#D97706', '슈가':'#059669', '제이홉':'#EA580C', '지민':'#DB2777', '뷔':'#0891B2', '정국':'#7C3AED' };
+  const TYPE_EMOJI = { '식당':'🍽', '카페':'☕', '촬영지':'🎬', '명소·전시':'★' };
+  const REGION_CENTER = { '서울':[37.5665,126.9780], '부산':[35.1796,129.0756], '제주':[33.4996,126.5312], '대구':[35.8714,128.6014], '기타':[37.0,127.9] };
+
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, '');
+
+  function loadJSON(key, fallback){
+    try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch(e){ return fallback; }
+  }
+  function saveJSON(key, v){
+    try { localStorage.setItem(key, JSON.stringify(v)); } catch(e){}
+  }
+
+  let marks = loadJSON(LS_MARKS, { want:{}, visited:{} });
+  if (!marks.want || typeof marks.want !== 'object') marks.want = {};
+  if (!marks.visited || typeof marks.visited !== 'object') marks.visited = {};
+  let custom = loadJSON(LS_CUSTOM, []);
+  if (!Array.isArray(custom)) custom = [];
+
+  const state = { region:'전체', member:'전체', type:'전체', quick:'all', q:'', sort:'recent', view:'map' };
+  let editingId = null;
+
+  function allPlaces(){ return PLACES.concat(custom.map(c => Object.assign({}, c, { custom:true }))); }
+
+  function matches(p){
+    if (state.region !== '전체' && p.region !== state.region) return false;
+    if (state.member !== '전체' && !(p.members || []).includes(state.member)) return false;
+    if (state.type !== '전체' && p.type !== state.type) return false;
+    if (state.quick === 'want' && !marks.want[p.id]) return false;
+    if (state.quick === 'visited' && !marks.visited[p.id]) return false;
+    if (state.q){
+      const hay = norm([p.name, p.area, p.region, (p.members||[]).join(' '), p.type, p.desc, p.addr, p.date_label].join(' '));
+      const terms = state.q.split(/\s+/).filter(Boolean).map(norm);
+      if (!terms.every(t => hay.includes(t))) return false;
+    }
+    return true;
+  }
+
+  function sortPlaces(list){
+    const arr = list.slice();
+    if (state.sort === 'name'){ arr.sort((a,b) => a.name.localeCompare(b.name, 'ko')); return arr; }
+    arr.sort((a,b) => {
+      const da = a.sort_date || '', db = b.sort_date || '';
+      if (da !== db) return db.localeCompare(da);
+      return (a.name || '').localeCompare(b.name || '', 'ko');
+    });
+    return arr;
+  }
+
+  function naverUrl(p){ return 'https://map.naver.com/p/search/' + encodeURIComponent(p.name + ' ' + (p.area || '') + ' ' + p.region); }
+  function kakaoUrl(p){ return 'https://map.kakao.com/link/map/' + encodeURIComponent(p.name) + ',' + p.lat + ',' + p.lng; }
+  function memberBadge(m){
+    const c = MEMBER_COLOR[m] || '#5B21B6';
+    return '<span class="badge mem" style="color:' + c + ';background:' + c + '1A;border-color:' + c + '44">' + esc(m) + '</span>';
+  }
+
+  /* ── Leaflet map ─────────────────────── */
+  let map = null, cluster = null, mapReady = false;
+  const markerById = {};
+
+  function initMap(){
+    if (mapReady || typeof L === 'undefined') return;
+    map = L.map('map', { zoomControl:true, scrollWheelZoom:false, tap:true, attributionControl:true });
+    map.attributionControl.setPrefix(false);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom:19, minZoom:6,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    if (typeof L.markerClusterGroup === 'function'){
+      cluster = L.markerClusterGroup({
+        showCoverageOnHover:false, maxClusterRadius:44, spiderfyOnMaxZoom:true, disableClusteringAtZoom:16,
+        iconCreateFunction: (c) => L.divIcon({ html:'<div class="cluster">' + c.getChildCount() + '</div>', className:'cl-ico', iconSize:[38,38], iconAnchor:[19,19] })
+      });
+      map.addLayer(cluster);
+    }
+    map.setView([36.3, 127.8], 7);
+    mapReady = true;
+  }
+
+  function pinIcon(p){
+    const color = MEMBER_COLOR[(p.members || [])[0]] || '#5B21B6';
+    const emoji = TYPE_EMOJI[p.type] || '★';
+    return L.divIcon({
+      className:'pin-ico',
+      html:'<div class="pin" style="background:' + color + '"><span>' + emoji + '</span></div>',
+      iconSize:[30,30], iconAnchor:[15,28], popupAnchor:[0,-26]
+    });
+  }
+
+  function popupHtml(p){
+    const badges = (p.members||[]).map(memberBadge).join('') + '<span class="badge date">' + esc(p.date_label || '') + '</span><span class="badge type">' + esc(p.type) + '</span>';
+    return '<div class="pop-name">' + esc(p.name) + '</div>' +
+      '<div class="pop-meta">' + badges + '</div>' +
+      '<p class="pop-desc">' + esc(p.desc || '') + '</p>' +
+      (p.addr ? '<p class="pop-addr">📍 ' + esc(p.addr) + '</p>' : '') +
+      '<div class="pop-links">' +
+        '<a class="nv" href="' + naverUrl(p) + '" target="_blank" rel="noopener">네이버지도 ↗</a>' +
+        '<a class="kk" href="' + kakaoUrl(p) + '" target="_blank" rel="noopener">카카오맵 ↗</a>' +
+        '<button type="button" class="go" data-gocard="' + esc(p.id) + '">카드 보기</button>' +
+      '</div>';
+  }
+
+  function renderMarkers(list){
+    if (!mapReady) return;
+    const target = cluster || map;
+    if (cluster) cluster.clearLayers();
+    else { Object.values(markerById).forEach(m => map.removeLayer(m)); for (const k in markerById) delete markerById[k]; }
+    const markers = [];
+    list.forEach(p => {
+      const m = L.marker([p.lat, p.lng], { icon: pinIcon(p), title:p.name, keyboard:true });
+      m.bindPopup(popupHtml(p), { maxWidth:270, autoPanPadding:[24,24] });
+      markerById[p.id] = m;
+      markers.push(m);
+    });
+    if (cluster) cluster.addLayers(markers);
+    else markers.forEach(m => m.addTo(map));
+    if (markers.length){
+      const group = L.featureGroup(markers);
+      const b = group.getBounds();
+      if (b.isValid()){
+        if (markers.length === 1) map.setView(b.getCenter(), 15);
+        else map.fitBounds(b, { padding:[28,28], maxZoom:13 });
+      }
+    }
+    setTimeout(() => { if (map) map.invalidateSize(); }, 60);
+  }
+
+  function focusPlace(id){
+    const p = allPlaces().find(x => x.id === id);
+    if (!p) return;
+    if (state.view !== 'map'){ setView('map'); }
+    if (mapReady){
+      map.setView([p.lat, p.lng], 16, { animate:false });
+      const m = markerById[p.id];
+      if (m){
+        if (cluster && cluster.hasLayer(m)) cluster.zoomToShowLayer(m, () => { m.openPopup(); });
+        else m.openPopup();
+      }
+    }
+  }
+
+  /* ── Chips ───────────────────────────── */
+  function chipCounts(){
+    const base = PLACES.concat(custom.map(c => Object.assign({}, c, { custom:true })));
+    return base;
+  }
+  function buildChips(){
+    const all = chipCounts();
+    const inCtx = (p) => {
+      if (state.quick === 'want' && !marks.want[p.id]) return false;
+      if (state.quick === 'visited' && !marks.visited[p.id]) return false;
+      if (state.q){
+        const hay = norm([p.name, p.area, p.region, (p.members||[]).join(' '), p.type, p.desc, p.addr, p.date_label].join(' '));
+        const terms = state.q.split(/\s+/).filter(Boolean).map(norm);
+        if (!terms.every(t => hay.includes(t))) return false;
+      }
+      return true;
+    };
+    const ctx = all.filter(inCtx);
+    const count = (fn) => ctx.filter(fn).length;
+
+    $('#regionChips').innerHTML = REGIONS.map(r => {
+      const n = r === '전체' ? ctx.length : count(p => p.region === r);
+      return '<button type="button" class="chip' + (state.region===r?' active':'') + '" data-region="' + r + '" aria-pressed="' + (state.region===r) + '">' + esc(REGION_LABEL[r]) + ' <span class="cnt">' + n + '</span></button>';
+    }).join('');
+
+    $('#memberChips').innerHTML = MEMBERS.map(m => {
+      const n = m === '전체' ? ctx.length : count(p => (p.members||[]).includes(m));
+      const dot = m === '전체' ? '' : '<span class="dot" style="background:' + (MEMBER_COLOR[m]||'#5B21B6') + '"></span>';
+      return '<button type="button" class="chip' + (state.member===m?' active':'') + '" data-member="' + m + '" aria-pressed="' + (state.member===m) + '">' + dot + esc(m) + ' <span class="cnt">' + n + '</span></button>';
+    }).join('');
+
+    $('#typeChips').innerHTML = TYPES.map(t => {
+      const n = t === '전체' ? ctx.length : count(p => p.type === t);
+      const ico = t === '전체' ? '' : (TYPE_EMOJI[t] || '');
+      return '<button type="button" class="chip' + (state.type===t?' active':'') + '" data-type="' + esc(t) + '" aria-pressed="' + (state.type===t) + '">' + ico + ' ' + esc(t) + ' <span class="cnt">' + n + '</span></button>';
+    }).join('');
+  }
+
+  /* ── Cards ───────────────────────────── */
+  function cardHtml(p){
+    const isVisited = !!marks.visited[p.id];
+    const isWant = !!marks.want[p.id];
+    const flags = (isVisited ? '<span class="visit-flag">✓ 방문함</span>' : '') + (isWant ? '<span class="want-flag">❤️ 가고 싶음</span>' : '');
+    const badges = (p.members||[]).map(memberBadge).join('') +
+      '<span class="badge type">' + (TYPE_EMOJI[p.type] || '') + ' ' + esc(p.type) + '</span>' +
+      '<span class="badge date">🕒 ' + esc(p.date_label || '') + '</span>' +
+      (p.custom ? '<span class="badge mine">✏️ 직접 추가</span>' : '');
+    const src = p.source ? '<div class="card-src">출처 · <a href="' + esc(p.source) + '" target="_blank" rel="noopener">근거 보기 ↗</a>' + (p.x ? ' · <a href="' + esc(p.x) + '" target="_blank" rel="noopener">X 반응 ↗</a>' : '') + '</div>' : '';
+    const mineRow = p.custom ? '<div class="mine-row"><button type="button" class="mine-btn" data-edit="' + esc(p.id) + '">✏️ 수정</button><button type="button" class="mine-btn del" data-del="' + esc(p.id) + '">🗑 삭제</button></div>' : '';
+    return '<article class="card' + (isVisited ? ' is-visited' : '') + '" id="card-' + esc(p.id) + '" data-id="' + esc(p.id) + '">' +
+      '<div class="card-head"><div class="card-title"><h3 class="card-name">' + esc(p.name) + '</h3>' +
+        '<p class="card-area">' + esc([p.area, REGION_LABEL[p.region] || p.region].filter(Boolean).join(' · ')) + '</p></div>' +
+        '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">' + flags + '</div></div>' +
+      '<div class="badges">' + badges + '</div>' +
+      (p.desc ? '<p class="card-desc">' + esc(p.desc) + '</p>' : '') +
+      (p.addr ? '<p class="card-addr"><span class="pin-i">📍</span><span>' + esc(p.addr) + '</span></p>' : '') +
+      src + mineRow +
+      '<div class="card-actions">' +
+        '<div class="maps-row"><a class="map-link nv" href="' + naverUrl(p) + '" target="_blank" rel="noopener">네이버지도 ↗</a>' +
+          '<a class="map-link kk" href="' + kakaoUrl(p) + '" target="_blank" rel="noopener">카카오맵 ↗</a></div>' +
+        '<div class="marks-row">' +
+          '<button type="button" class="mark-btn want' + (isWant ? ' active' : '') + '" data-want="' + esc(p.id) + '" aria-pressed="' + isWant + '">' + (isWant ? '❤️ 가고 싶음' : '🤍 가고 싶음') + '</button>' +
+          '<button type="button" class="mark-btn visited' + (isVisited ? ' active' : '') + '" data-visited="' + esc(p.id) + '" aria-pressed="' + isVisited + '">' + (isVisited ? '✓ 방문함' : '방문함') + '</button>' +
+        '</div>' +
+      '</div>' +
+    '</article>';
+  }
+
+  /* ── Render ──────────────────────────── */
+  function render(){
+    const all = allPlaces();
+    const filtered = sortPlaces(all.filter(matches));
+
+    // summary counts (전체 = 전체 장소 수; want/visited = 전체 기준)
+    const wantN = all.filter(p => marks.want[p.id]).length;
+    const visN = all.filter(p => marks.visited[p.id]).length;
+    $('#cntAll').textContent = all.length;
+    $('#cntWant').textContent = wantN;
+    $('#cntVisited').textContent = visN;
+    $('#brandCount').textContent = all.length;
+    $$('.sum-chip').forEach(b => { const on = b.dataset.quick === state.quick; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+
+    buildChips();
+
+    $('#resultInfo').innerHTML = '<span>' + filtered.length + '</span>곳 표시 중';
+    $('#cards').innerHTML = filtered.map(cardHtml).join('');
+    $('#empty').hidden = filtered.length > 0;
+    $('#qClear').hidden = !state.q;
+
+    renderMarkers(filtered);
+  }
+
+  function refreshMapIfNeeded(list){
+    renderMarkers(list);
+  }
+
+  /* ── Views ───────────────────────────── */
+  function setView(v){
+    state.view = v;
+    const isMap = v === 'map';
+    $('#mapWrap').hidden = !isMap;
+    $('#tabMap').classList.toggle('active', isMap);
+    $('#tabList').classList.toggle('active', !isMap);
+    $('#tabMap').setAttribute('aria-selected', isMap ? 'true' : 'false');
+    $('#tabList').setAttribute('aria-selected', !isMap ? 'true' : 'false');
+    if (isMap && mapReady) setTimeout(() => map.invalidateSize(), 40);
+  }
+
+  /* ── Mark toggles ────────────────────── */
+  function toggleMark(kind, id){
+    const m = marks[kind];
+    if (m[id]) delete m[id]; else m[id] = Date.now();
+    saveJSON(LS_MARKS, marks);
+    render();
+  }
+
+  /* ── Modal (add/edit custom) ─────────── */
+  function openModal(place){
+    editingId = place ? place.id : null;
+    $('#modalTitle').textContent = place ? '✏️ 장소 수정' : '＋ 장소 직접 추가';
+    $('#saveBtn').textContent = place ? '수정 저장' : '저장하기';
+    $('#fName').value = place ? place.name : '';
+    $('#fRegion').value = place ? place.region : (state.region !== '전체' ? state.region : '서울');
+    $('#fArea').value = place ? (place.area || '') : '';
+    $('#fMember').value = place ? ((place.members && place.members[0]) || '단체') : (state.member !== '전체' ? state.member : '단체');
+    $('#fType').value = place ? place.type : (state.type !== '전체' ? state.type : '식당');
+    $('#fAddr').value = place ? (place.addr || '') : '';
+    $('#fDesc').value = place ? (place.desc || '') : '';
+    $('#fLat').value = place && place.custom ? place.lat : '';
+    $('#fLng').value = place && place.custom ? place.lng : '';
+    $('#formErr').hidden = true;
+    $('#modal').hidden = false;
+    document.body.classList.add('no-scroll');
+    setTimeout(() => { try { $('#fName').focus(); } catch(e){} }, 60);
+  }
+  function closeModal(){
+    $('#modal').hidden = true;
+    document.body.classList.remove('no-scroll');
+    editingId = null;
+  }
+  function submitForm(e){
+    e.preventDefault();
+    const name = $('#fName').value.trim();
+    const region = $('#fRegion').value;
+    const area = $('#fArea').value.trim();
+    const member = $('#fMember').value;
+    const type = $('#fType').value;
+    const addr = $('#fAddr').value.trim();
+    const desc = $('#fDesc').value.trim();
+    const latS = $('#fLat').value.trim(), lngS = $('#fLng').value.trim();
+    const err = (msg) => { const el = $('#formErr'); el.textContent = msg; el.hidden = false; };
+    if (!name) return err('장소 이름을 입력해 주세요.');
+    let lat, lng;
+    if (latS || lngS){
+      lat = parseFloat(latS); lng = parseFloat(lngS);
+      if (!isFinite(lat) || !isFinite(lng)) return err('위도·경도는 숫자로 둘 다 입력해 주세요. (비우려면 둘 다 비우세요)');
+      if (lat < 33.0 || lat > 38.8 || lng < 124.0 || lng > 131.5) return err('국내(대한민국) 범위의 좌표를 입력해 주세요. 예: 위도 37.54 / 경도 127.05');
+    } else {
+      const c = REGION_CENTER[region] || REGION_CENTER['기타'];
+      lat = c[0] + (Math.random() - 0.5) * 0.01;
+      lng = c[1] + (Math.random() - 0.5) * 0.01;
+    }
+    const today = new Date();
+    const ymd = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+    const yl = today.getFullYear() + '.' + String(today.getMonth()+1).padStart(2,'0');
+    if (editingId){
+      const i = custom.findIndex(c => c.id === editingId);
+      if (i >= 0){
+        custom[i] = Object.assign({}, custom[i], { name, region, area, members:[member], type, addr, desc, lat, lng });
+      }
+    } else {
+      const id = 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+      custom.push({ id, name, region, area, members:[member], type, addr, desc, lat, lng, date_label: yl + ' 내가 추가', sort_date: ymd, source:'', checked: ymd, custom:true });
+    }
+    saveJSON(LS_CUSTOM, custom);
+    closeModal();
+    render();
+    if (state.view !== 'map') setView('map');
+    setTimeout(() => { if (mapReady) map.setView([lat, lng], 15); }, 80);
+  }
+
+  /* ── Events ──────────────────────────── */
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('button, a');
+    if (!t) return;
+
+    if (t.dataset.region !== undefined){ state.region = t.dataset.region; render(); return; }
+    if (t.dataset.member !== undefined){ state.member = t.dataset.member; render(); return; }
+    if (t.dataset.type !== undefined){ state.type = t.dataset.type; render(); return; }
+    if (t.dataset.quick !== undefined){ state.quick = t.dataset.quick; render(); return; }
+    if (t.dataset.want !== undefined){ toggleMark('want', t.dataset.want); return; }
+    if (t.dataset.visited !== undefined){ toggleMark('visited', t.dataset.visited); return; }
+    if (t.dataset.gocard !== undefined){
+      const id = t.dataset.gocard;
+      if (mapReady) map.closePopup();
+      const card = document.getElementById('card-' + id);
+      if (card){ card.scrollIntoView({ behavior:'smooth', block:'center' }); card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
+      return;
+    }
+    if (t.dataset.edit !== undefined){
+      const p = custom.find(c => c.id === t.dataset.edit);
+      if (p) openModal(p);
+      return;
+    }
+    if (t.dataset.del !== undefined){
+      const id = t.dataset.del;
+      const p = custom.find(c => c.id === id);
+      if (p && confirm('"' + p.name + '" 장소를 삭제할까요?')){
+        custom = custom.filter(c => c.id !== id);
+        delete marks.want[id]; delete marks.visited[id];
+        saveJSON(LS_CUSTOM, custom); saveJSON(LS_MARKS, marks);
+        render();
+      }
+      return;
+    }
+  });
+
+  $('#tabMap').addEventListener('click', () => setView('map'));
+  $('#tabList').addEventListener('click', () => setView('list'));
+  $('#addBtn').addEventListener('click', () => openModal(null));
+  $('#modalClose').addEventListener('click', closeModal);
+  $('#cancelBtn').addEventListener('click', closeModal);
+  $('#modalBack').addEventListener('click', closeModal);
+  $('#placeForm').addEventListener('submit', submitForm);
+  $('#sortSel').addEventListener('change', (e) => { state.sort = e.target.value; render(); });
+  $('#resetAll').addEventListener('click', () => {
+    state.region='전체'; state.member='전체'; state.type='전체'; state.quick='all'; state.q=''; $('#q').value=''; render();
+  });
+
+  let qTimer = null;
+  $('#q').addEventListener('input', (e) => {
+    const v = e.target.value;
+    clearTimeout(qTimer);
+    qTimer = setTimeout(() => { state.q = v.trim(); render(); }, 120);
+  });
+  $('#qClear').addEventListener('click', () => { $('#q').value=''; state.q=''; render(); $('#q').focus(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
+
+  /* ── Boot ────────────────────────────── */
+  function boot(){
+    initMap();
+    setView('map');
+    render();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  window.addEventListener('load', () => { if (mapReady) setTimeout(() => map.invalidateSize(), 120); });
+})();
+</script>
+</body>
+</html>
