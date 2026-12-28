@@ -74,7 +74,7 @@
 
   /* ── Filter chips ──────────────────── */
   .filters{background:#fff;border-bottom:1px solid var(--line)}
-  .filters-inner{padding:7px 0 8px;display:flex;flex-direction:column;gap:5px}
+  .filters-inner{padding:7px 14px 8px;display:flex;flex-direction:column;gap:5px}
   .chip-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:1px 14px;margin:0 -14px}
   .chip-row::-webkit-scrollbar{display:none}
   .chip{flex:none;display:inline-flex;align-items:center;gap:4px;border:1.5px solid var(--line);background:#fff;color:#4A4070;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
@@ -94,10 +94,12 @@
   .pop-meta{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
   .pop-desc{font-size:12.5px;color:var(--ink-2);line-height:1.45;margin:0 0 6px}
   .pop-addr{font-size:11.5px;color:var(--muted);margin:0 0 8px}
-  .pop-links{display:flex;flex-wrap:wrap;gap:5px}
-  .pop-links a,.pop-links button{font-size:12px;font-weight:800;text-decoration:none;border-radius:9px;padding:5px 8px;border:1.5px solid var(--line);background:#fff;color:var(--ink-2)}
+  .pop-links{display:flex;flex-wrap:wrap;gap:6px}
+  .pop-links a,.pop-links button{display:inline-flex;align-items:center;justify-content:center;min-height:32px;font-size:12px;font-weight:800;line-height:1.2;text-decoration:none;border-radius:9px;padding:6px 9px;border:1.5px solid var(--line);background:#fff;color:var(--ink-2);white-space:nowrap}
   .pop-links .nv{border-color:#B9EBD5;background:#EAFBF3;color:#0B7A52}
   .pop-links .kk{border-color:#F3E1A8;background:#FFF9DB;color:#7A5B00}
+  .pop-links .src{border-color:#D5C9FA;background:#F5F1FF;color:#5B21B6}
+  .pop-links .xs{border-color:#1B1535;background:#1B1535;color:#fff}
   .pop-links .go{border-color:#CDBBFB;background:var(--primary-soft);color:var(--primary)}
 
   /* Cluster + pin icons */
@@ -158,6 +160,17 @@
   .mine-row{display:flex;gap:6px;justify-content:flex-end}
   .mine-btn{border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:4px 9px;font-size:11.5px;font-weight:800;color:#5A5380}
   .mine-btn.del{color:#B42318;border-color:#F4C7C3;background:#FEF3F2}
+  .card.is-target{border-color:#A78BFA;background:linear-gradient(180deg,#FBF8FF,#fff);box-shadow:0 0 0 3px rgba(139,92,246,.32),var(--shadow)}
+  .card.is-target.is-visited{opacity:1}
+  .card-target{display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(135deg,#5B21B6,#7C3AED);color:#fff;border-radius:12px;padding:6px 6px 6px 12px;margin:-2px 0 1px;box-shadow:0 4px 12px rgba(91,33,182,.24)}
+  .card-target-label{font-size:12.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+  .card-back{flex:none;display:inline-flex;align-items:center;gap:4px;border:0;border-radius:9px;background:#fff;color:var(--primary);font-size:12.5px;font-weight:800;padding:0 11px;min-height:36px;white-space:nowrap;box-shadow:0 2px 6px rgba(30,15,70,.2);transition:transform .12s}
+  .card-back:active{transform:scale(.96)}
+
+  /* ── Floating: 지도로 돌아가기 ───────── */
+  .to-map{position:fixed;right:max(14px,calc((100vw - 1080px) / 2 + 14px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:1100;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:46px;padding:0 18px;border:0;border-radius:999px;background:linear-gradient(135deg,#5B21B6,#7C3AED);color:#fff;font-size:14px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;box-shadow:0 8px 22px rgba(60,30,120,.34),0 2px 6px rgba(60,30,120,.2);transition:transform .12s,box-shadow .12s}
+  .to-map:active{transform:scale(.95)}
+  @media (max-width:360px){ .to-map{height:44px;padding:0 15px;font-size:13.5px} }
 
   .empty{text-align:center;padding:34px 16px;color:var(--muted);font-size:14px;background:#fff;border:1px dashed #D6CBF5;border-radius:var(--radius);margin-top:10px}
   .empty b{color:var(--ink-2)}
@@ -253,6 +266,9 @@
     <p>❤️ 가고 싶음·✓ 방문함·내가 추가한 장소는 <b>이 기기 브라우저에만</b> 저장돼요. 누구와 링크를 공유해도 서로 섞이지 않아요. 개인정보는 수집하지 않아요.</p>
   </footer>
 </main>
+
+<!-- 지도 아래로 스크롤했을 때만 보이는 지도 복귀 버튼 -->
+<button id="toMapFloat" class="to-map" type="button" aria-label="지도로 돌아가기" hidden>↑ 지도로</button>
 
 <!-- 장소 추가/수정 모달 -->
 <div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -360,6 +376,7 @@ const PLACES = [{"id":"hanbang_tongdak","name":"한남동한방통닭","area":"�
 
   const state = { region:'전체', member:'전체', type:'전체', quick:'all', q:'', sort:'recent', view:'map' };
   let editingId = null;
+  let targetCardId = null;
 
   function allPlaces(){ return PLACES.concat(custom.map(c => Object.assign({}, c, { custom:true }))); }
 
@@ -431,6 +448,8 @@ const PLACES = [{"id":"hanbang_tongdak","name":"한남동한방통닭","area":"�
 
   function popupHtml(p){
     const badges = (p.members||[]).map(memberBadge).join('') + '<span class="badge date">' + esc(p.date_label || '') + '</span><span class="badge type">' + esc(p.type) + '</span>';
+    const src = String(p.source == null ? '' : p.source).trim();
+    const xUrl = String(p.x == null ? '' : p.x).trim();
     return '<div class="pop-name">' + esc(p.name) + '</div>' +
       '<div class="pop-meta">' + badges + '</div>' +
       '<p class="pop-desc">' + esc(p.desc || '') + '</p>' +
@@ -438,6 +457,8 @@ const PLACES = [{"id":"hanbang_tongdak","name":"한남동한방통닭","area":"�
       '<div class="pop-links">' +
         '<a class="nv" href="' + naverUrl(p) + '" target="_blank" rel="noopener">네이버지도 ↗</a>' +
         '<a class="kk" href="' + kakaoUrl(p) + '" target="_blank" rel="noopener">카카오맵 ↗</a>' +
+        (src ? '<a class="src" href="' + esc(src) + '" target="_blank" rel="noopener">근거 ↗</a>' : '') +
+        (xUrl ? '<a class="xs" href="' + esc(xUrl) + '" target="_blank" rel="noopener">X 반응 ↗</a>' : '') +
         '<button type="button" class="go" data-gocard="' + esc(p.id) + '">카드 보기</button>' +
       '</div>';
   }
@@ -526,6 +547,53 @@ const PLACES = [{"id":"hanbang_tongdak","name":"한남동한방통닭","area":"�
     }).join('');
   }
 
+  /* ── 지도로 돌아가기 (플로팅 버튼·카드 강조) ── */
+  function headerHeight(){
+    const h = $('.top');
+    return h ? h.offsetHeight : 0;
+  }
+  function mapScrollTop(){
+    const wrap = $('#mapWrap');
+    if (!wrap) return 0;
+    const y = wrap.getBoundingClientRect().top + window.scrollY - headerHeight() - 8;
+    return Math.max(0, Math.round(y));
+  }
+  function updateFloatBtn(){
+    const btn = $('#toMapFloat'), wrap = $('#mapWrap');
+    if (!btn || !wrap) return;
+    // 지도 위쪽이 sticky 헤더에 걸려 온전히 보이지 않을 때부터 표시 (맨 위에서 지도를 온전히 보는 동안은 숨김)
+    const mr = wrap.getBoundingClientRect();
+    const hide = state.view !== 'map' || wrap.hidden || mr.top >= headerHeight() - 1;
+    btn.hidden = hide;
+  }
+  function scrollToMap(done){
+    const y = mapScrollTop();
+    const need = Math.abs(window.scrollY - y) > 2;
+    window.scrollTo({ top: y, behavior:'smooth' });
+    if (typeof done !== 'function') return;
+    if (!need){ setTimeout(done, 30); return; }
+    let fired = false;
+    const finish = () => { if (fired) return; fired = true; clearTimeout(fb); window.removeEventListener('scrollend', finish); done(); };
+    window.addEventListener('scrollend', finish);
+    const fb = setTimeout(finish, 700);
+  }
+  function targetBarHtml(id){
+    return '<div class="card-target"><span class="card-target-label">📍 지도에서 고른 곳</span>' +
+      '<button type="button" class="card-back" data-backmap="' + esc(id) + '">🗺️ 지도로 돌아가기</button></div>';
+  }
+  function clearTargetCard(){
+    targetCardId = null;
+    $$('.card.is-target').forEach(c => { c.classList.remove('is-target'); const bar = c.querySelector('.card-target'); if (bar) bar.remove(); });
+  }
+  function setTargetCard(id){
+    clearTargetCard();
+    targetCardId = id;
+    const card = document.getElementById('card-' + id);
+    if (!card) return;
+    card.classList.add('is-target');
+    card.insertAdjacentHTML('afterbegin', targetBarHtml(id));
+  }
+
   /* ── Cards ───────────────────────────── */
   function cardHtml(p){
     const isVisited = !!marks.visited[p.id];
@@ -537,7 +605,9 @@ const PLACES = [{"id":"hanbang_tongdak","name":"한남동한방통닭","area":"�
       (p.custom ? '<span class="badge mine">✏️ 직접 추가</span>' : '');
     const src = p.source ? '<div class="card-src">출처 · <a href="' + esc(p.source) + '" target="_blank" rel="noopener">근거 보기 ↗</a>' + (p.x ? ' · <a href="' + esc(p.x) + '" target="_blank" rel="noopener">X 반응 ↗</a>' : '') + '</div>' : '';
     const mineRow = p.custom ? '<div class="mine-row"><button type="button" class="mine-btn" data-edit="' + esc(p.id) + '">✏️ 수정</button><button type="button" class="mine-btn del" data-del="' + esc(p.id) + '">🗑 삭제</button></div>' : '';
-    return '<article class="card' + (isVisited ? ' is-visited' : '') + '" id="card-' + esc(p.id) + '" data-id="' + esc(p.id) + '">' +
+    const isTarget = p.id === targetCardId;
+    return '<article class="card' + (isVisited ? ' is-visited' : '') + (isTarget ? ' is-target' : '') + '" id="card-' + esc(p.id) + '" data-id="' + esc(p.id) + '">' +
+      (isTarget ? targetBarHtml(p.id) : '') +
       '<div class="card-head"><div class="card-title"><h3 class="card-name">' + esc(p.name) + '</h3>' +
         '<p class="card-area">' + esc([p.area, REGION_LABEL[p.region] || p.region].filter(Boolean).join(' · ')) + '</p></div>' +
         '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">' + flags + '</div></div>' +
@@ -578,6 +648,7 @@ const PLACES = [{"id":"hanbang_tongdak","name":"한남동한방통닭","area":"�
     $('#qClear').hidden = !state.q;
 
     renderMarkers(filtered);
+    updateFloatBtn();
   }
 
   function refreshMapIfNeeded(list){
@@ -594,6 +665,7 @@ const PLACES = [{"id":"hanbang_tongdak","name":"한남동한방통닭","area":"�
     $('#tabMap').setAttribute('aria-selected', isMap ? 'true' : 'false');
     $('#tabList').setAttribute('aria-selected', !isMap ? 'true' : 'false');
     if (isMap && mapReady) setTimeout(() => map.invalidateSize(), 40);
+    updateFloatBtn();
   }
 
   /* ── Mark toggles ────────────────────── */
@@ -683,8 +755,25 @@ const PLACES = [{"id":"hanbang_tongdak","name":"한남동한방통닭","area":"�
     if (t.dataset.gocard !== undefined){
       const id = t.dataset.gocard;
       if (mapReady) map.closePopup();
+      setTargetCard(id);
       const card = document.getElementById('card-' + id);
-      if (card){ card.scrollIntoView({ behavior:'smooth', block:'center' }); card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash'); }
+      if (card){
+        const y = card.getBoundingClientRect().top + window.scrollY - headerHeight() - 10;
+        window.scrollTo({ top: Math.max(0, Math.round(y)), behavior:'smooth' });
+        card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+      }
+      return;
+    }
+    if (t.dataset.backmap !== undefined){
+      const id = t.dataset.backmap;
+      clearTargetCard();
+      scrollToMap(() => {
+        if (!mapReady) return;
+        const m = markerById[id];
+        if (!m) return;
+        if (map.hasLayer(m)) m.openPopup();
+        else if (cluster) cluster.zoomToShowLayer(m, () => m.openPopup());
+      });
       return;
     }
     if (t.dataset.edit !== undefined){
@@ -707,6 +796,13 @@ const PLACES = [{"id":"hanbang_tongdak","name":"한남동한방통닭","area":"�
 
   $('#tabMap').addEventListener('click', () => setView('map'));
   $('#tabList').addEventListener('click', () => setView('list'));
+  $('#toMapFloat').addEventListener('click', () => { clearTargetCard(); scrollToMap(); });
+  let floatRaf = 0;
+  window.addEventListener('scroll', () => {
+    if (floatRaf) return;
+    floatRaf = requestAnimationFrame(() => { floatRaf = 0; updateFloatBtn(); });
+  }, { passive:true });
+  window.addEventListener('resize', updateFloatBtn);
   $('#addBtn').addEventListener('click', () => openModal(null));
   $('#modalClose').addEventListener('click', closeModal);
   $('#cancelBtn').addEventListener('click', closeModal);
