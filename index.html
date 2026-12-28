@@ -410,6 +410,7 @@ const PLACES = [{"id":"hanbang_tongdak","name":"한남동한방통닭","area":"�
     if (typeof L.markerClusterGroup === 'function'){
       cluster = L.markerClusterGroup({
         showCoverageOnHover:false, maxClusterRadius:44, spiderfyOnMaxZoom:true, disableClusteringAtZoom:16,
+        removeOutsideVisibleBounds:false,
         iconCreateFunction: (c) => L.divIcon({ html:'<div class="cluster">' + c.getChildCount() + '</div>', className:'cl-ico', iconSize:[38,38], iconAnchor:[19,19] })
       });
       map.addLayer(cluster);
@@ -441,6 +442,13 @@ const PLACES = [{"id":"hanbang_tongdak","name":"한남동한방통닭","area":"�
       '</div>';
   }
 
+  // 팝업 본문 최대 높이: 지도 높이에서 핀 간격·여백을 뺀 만큼만 보여 주고 나머지는 팝업 안에서 스크롤한다.
+  // (긴 설명 때문에 팝업이 지도보다 커지면 Leaflet autoPan이 핀을 화면 밖으로 밀어내고, 모바일 markercluster가 핀을 제거하며 팝업이 바로 닫히던 문제 방지)
+  function popupMaxHeight(){
+    const h = map ? map.getSize().y : 360;
+    return Math.max(140, Math.min(320, h - 130));
+  }
+
   function renderMarkers(list){
     if (!mapReady) return;
     const target = cluster || map;
@@ -449,7 +457,7 @@ const PLACES = [{"id":"hanbang_tongdak","name":"한남동한방통닭","area":"�
     const markers = [];
     list.forEach(p => {
       const m = L.marker([p.lat, p.lng], { icon: pinIcon(p), title:p.name, keyboard:true });
-      m.bindPopup(popupHtml(p), { maxWidth:270, autoPanPadding:[24,24] });
+      m.bindPopup(popupHtml(p), { maxWidth:270, maxHeight:popupMaxHeight(), autoPanPadding:[24,24] });
       markerById[p.id] = m;
       markers.push(m);
     });
